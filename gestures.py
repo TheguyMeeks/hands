@@ -5,6 +5,7 @@ runs as it is: until you fill these in, every finger reads as "down" and no
 gesture is recognized.
 """
 
+import math
 from enum import Enum, auto
 
 from hand import (
@@ -12,6 +13,7 @@ from hand import (
     INDEX_TIP,
     MIDDLE_PIP,
     MIDDLE_TIP,
+    PINKY_MCP,
     PINKY_PIP,
     PINKY_TIP,
     RING_PIP,
@@ -44,25 +46,25 @@ FINGERS = {
 
 
 def fingers_up(hand: Hand) -> dict[str, bool]:
-    """Which fingers are extended, e.g. {"thumb": False, "index": True, ...}.
-
-    TODO (yours):
-    - index to pinky: a finger is up when its tip is HIGHER on screen than its
-      joint in FINGERS. Remember y grows downward, so "higher" means a smaller y.
-    - thumb: it folds sideways, so compare x instead of y. Which direction
-      counts as "out" flips between hand.label == "Left" and "Right".
-    """
+    """Which fingers are extended, e.g. {"thumb": False, "index": True, ...}."""
 
     result = {}
     for name, (tip, joint) in FINGERS.items():
-        tip_x, tip_y = hand.points[tip]
-        joint_x, joint_y = hand.points[joint]
+        tip_coord = hand.points[tip]
+        joint_coord = hand.points[joint]
+        wrist_coord = hand.points[WRIST]
+        pinky_base = hand.points[PINKY_MCP]
 
-        # an images y axis grows down so a 'higher' y is a lower num
+        # a curled finger's tip folds back toward the wrist (or the thumb's toward the pinky),
+        # so 'extended' means the tip is farther away than its joint
         if name == "thumb":
-            result[name] = tip_x < joint_x if hand.label == "Right" else tip_x > joint_x
+            result[name] = math.dist(pinky_base, tip_coord) > 1.1 * math.dist(
+                pinky_base, joint_coord
+            )
         else:
-            result[name] = tip_y < joint_y
+            result[name] = math.dist(wrist_coord, tip_coord) > 1.1 * math.dist(
+                wrist_coord, joint_coord
+            )
     return result
 
 
